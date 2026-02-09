@@ -5,7 +5,11 @@
     <title>Master Grammar - Billu Badmash</title>
     <link href="https://fonts.googleapis.com/css2?family=Questrial&display=swap" rel="stylesheet">
     <style>
-        * { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+        * { 
+            box-sizing: border-box; 
+            -webkit-font-smoothing: antialiased;
+            touch-action: none; /* iPad bounce bug fix */
+        }
         
         body {
             background: #000000;
@@ -23,6 +27,8 @@
             top: 0; left: 0;
             z-index: 15;
             pointer-events: all;
+            /* Anti-aliasing for clear lines */
+            image-rendering: -webkit-optimize-contrast;
         }
 
         header {
@@ -47,12 +53,7 @@
             z-index: 10;
         }
 
-        .q-number {
-            color: #ffcc00;
-            font-size: 1rem;
-            font-weight: bold;
-            margin-bottom: 5px;
-        }
+        .q-number { color: #ffcc00; font-size: 1rem; font-weight: bold; margin-bottom: 5px; }
 
         .highlight { 
             color: #ffcc00; 
@@ -70,20 +71,11 @@
             padding: 10px 0;
         }
 
-        .options-row {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 15px;
-        }
+        .options-row { display: flex; gap: 10px; margin-bottom: 15px; }
 
         .option-pill {
-            flex: 1;
-            background: #0d1117;
-            border: 1px solid #30363d;
-            padding: 12px;
-            border-radius: 6px;
-            font-size: 1.1rem;
-            color: #ffffff;
+            flex: 1; background: #0d1117; border: 1px solid #30363d;
+            padding: 12px; border-radius: 6px; font-size: 1.1rem; color: #ffffff;
         }
 
         .option-pill.correct {
@@ -93,41 +85,23 @@
         }
 
         #explanation-box {
-            flex: 1;
-            background: #080808;
-            border-radius: 10px;
-            border: 1px solid #1a1a1a;
-            border-top: 4px solid #ff4444;
-            padding: 25px;
-            display: none;
-            overflow-y: auto;
-            position: relative;
+            flex: 1; background: #080808; border-radius: 10px;
+            border: 1px solid #1a1a1a; border-top: 4px solid #ff4444;
+            padding: 25px; display: none; overflow-y: auto; position: relative;
         }
 
         .exp-head { font-size: 1.2rem; font-weight: bold; color: #ff4444; margin-bottom: 10px; }
         .exp-body { font-size: 1.4rem; line-height: 1.6; color: #ffffff; }
 
         .bottom-bar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 15px 30px;
-            background: #050505;
-            border-top: 1px solid #1a1a1a;
-            z-index: 20;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 15px 30px; background: #050505; border-top: 1px solid #1a1a1a; z-index: 20;
         }
 
-        .nav-buttons { display: flex; gap: 10px; }
-
-        button {
-            padding: 10px 20px; border-radius: 5px; border: 1px solid #333;
-            background: #111; color: #fff; cursor: pointer; font-weight: bold;
-        }
-
+        button { padding: 10px 20px; border-radius: 5px; border: 1px solid #333; background: #111; color: #fff; cursor: pointer; font-weight: bold; }
         .btn-primary { background: #ffcc00; border: none; color: #000; }
         .btn-tool { background: #222; color: #fff; font-size: 0.9rem; border: 1px solid #444; }
-        .active-tool { background: #ffcc00 !important; color: #000 !important; border-color: #fff !important; }
-        .btn-danger { background: #441111; color: #ff8888; border-color: #662222; }
+        .active-tool { background: #ffcc00 !important; color: #000 !important; }
     </style>
 </head>
 <body>
@@ -142,9 +116,7 @@
 <main>
     <div id="q-no" class="q-number">Question 1</div>
     <div id="q-body" class="question-text">Loading...</div>
-    
     <div class="options-row" id="opts"></div>
-
     <div id="explanation-box">
         <div class="exp-head">ANSWER & EXPLANATION</div>
         <div class="exp-body" id="exp-content"></div>
@@ -155,10 +127,9 @@
     <div style="display:flex; gap:8px">
         <button id="pen-btn" class="btn-tool active-tool" onclick="setTool('pen')">Pen 🖊️</button>
         <button id="eraser-btn" class="btn-tool" onclick="setTool('eraser')">Eraser 🧽</button>
-        <button class="btn-tool btn-danger" onclick="clearCanvas()">Clear All</button>
+        <button class="btn-tool" onclick="clearCanvas()" style="background:#441111; color:#ff8888">Clear All</button>
     </div>
-    
-    <div class="nav-buttons">
+    <div style="display:flex; gap:10px">
         <button onclick="prev()">Previous</button>
         <button class="btn-primary" onclick="reveal()">Reveal Answer</button>
         <button onclick="next()">Next Question</button>
@@ -171,11 +142,17 @@
     const canvas = document.getElementById('draw-canvas');
     const ctx = canvas.getContext('2d');
     let drawing = false;
-    let currentTool = 'pen'; // Default tool
+    let currentTool = 'pen';
 
     function resizeCanvas() {
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = window.innerWidth * dpr;
+        canvas.height = window.innerHeight * dpr;
+        canvas.style.width = window.innerWidth + 'px';
+        canvas.style.height = window.innerHeight + 'px';
+        ctx.scale(dpr, dpr);
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
     }
     window.addEventListener('resize', resizeCanvas);
     resizeCanvas();
@@ -186,37 +163,43 @@
         document.getElementById('eraser-btn').classList.toggle('active-tool', tool === 'eraser');
     }
 
-    function startDrawing(e) { drawing = true; draw(e); }
-    function stopDrawing() { drawing = false; ctx.beginPath(); }
+    function startDrawing(e) { 
+        drawing = true; 
+        const rect = canvas.getBoundingClientRect();
+        const x = (e.clientX || e.touches[0].clientX) - rect.left;
+        const y = (e.clientY || e.touches[0].clientY) - rect.top;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+    }
+    
+    function stopDrawing() { drawing = false; }
 
     function draw(e) {
         if (!drawing) return;
-        
-        // Tool Setting
+        e.preventDefault(); // Stop iPad scroll while drawing
+
         if (currentTool === 'pen') {
-            ctx.lineWidth = 3;
+            ctx.lineWidth = 2.5;
             ctx.strokeStyle = '#ffff00';
-            ctx.globalCompositeOperation = 'source-over'; // Normal drawing
+            ctx.globalCompositeOperation = 'source-over';
         } else {
-            ctx.lineWidth = 25; // Bigger size for eraser
-            ctx.globalCompositeOperation = 'destination-out'; // Erases to transparent/background
+            ctx.lineWidth = 30;
+            ctx.globalCompositeOperation = 'destination-out';
         }
 
-        ctx.lineCap = 'round';
-        let x = e.clientX || (e.touches ? e.touches[0].clientX : 0);
-        let y = e.clientY || (e.touches ? e.touches[0].clientY : 0);
-        
+        const rect = canvas.getBoundingClientRect();
+        const x = (e.clientX || e.touches[0].clientX) - rect.left;
+        const y = (e.clientY || e.touches[0].clientY) - rect.top;
+
         ctx.lineTo(x, y);
         ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(x, y);
     }
 
     canvas.addEventListener('mousedown', startDrawing);
     canvas.addEventListener('mousemove', draw);
     canvas.addEventListener('mouseup', stopDrawing);
-    canvas.addEventListener('touchstart', startDrawing);
-    canvas.addEventListener('touchmove', draw);
+    canvas.addEventListener('touchstart', (e) => { startDrawing(e); }, {passive: false});
+    canvas.addEventListener('touchmove', (e) => { draw(e); }, {passive: false});
     canvas.addEventListener('touchend', stopDrawing);
 
     function clearCanvas() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
@@ -228,20 +211,17 @@
         document.getElementById('q-body').innerHTML = formattedQ;
         document.getElementById('exam-info').innerText = q.exam;
         document.getElementById('exp-content').innerText = q.explanation;
-        
         const optDiv = document.getElementById('opts');
         optDiv.innerHTML = '';
         Object.entries(q.options).forEach(([k, v]) => {
             const el = document.createElement('div');
-            el.className = 'option-pill';
-            el.id = `opt-${k}`;
+            el.className = 'option-pill'; el.id = `opt-${k}`;
             el.innerHTML = `<b style="color:#ffcc00; margin-right:8px">${k}.</b> ${v}`;
             optDiv.appendChild(el);
         });
-
         document.getElementById('explanation-box').style.display = 'none';
         clearCanvas();
-        setTool('pen'); // Reset to pen on new question
+        setTool('pen');
     }
 
     function reveal() {
@@ -250,17 +230,8 @@
         document.getElementById('explanation-box').style.display = 'block';
     }
 
-    function next() {
-        current = (current + 1) % questions.length;
-        init();
-    }
-
-    function prev() {
-        if (current > 0) {
-            current--;
-            init();
-        }
-    }
+    function next() { current = (current + 1) % questions.length; init(); }
+    function prev() { if (current > 0) { current--; init(); } }
 
     window.onload = init;
 </script>
